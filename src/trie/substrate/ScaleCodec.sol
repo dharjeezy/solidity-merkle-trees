@@ -14,7 +14,7 @@
 // limitations under the License.
 pragma solidity ^0.8.20;
 
-import {Bytes, ByteSlice} from "../Bytes.sol";
+import {BytesLib, ByteSlice} from "../Bytes.sol";
 
 library ScaleCodec {
     // Decodes a SCALE encoded uint256 by converting bytes (bid endian) to little endian format
@@ -33,7 +33,7 @@ library ScaleCodec {
     function decodeUintCompact(
         ByteSlice memory data
     ) internal pure returns (uint256 v) {
-        uint8 b = Bytes.readByte(data); // read the first byte
+        uint8 b = BytesLib.readByte(data); // read the first byte
         uint8 mode = b % 4; // bitwise operation
 
         uint256 value;
@@ -42,16 +42,16 @@ library ScaleCodec {
             value = b >> 2; // right shift to remove mode bits
         } else if (mode == 1) {
             // [64, 16383]
-            uint8 bb = Bytes.readByte(data); // read the second byte
+            uint8 bb = BytesLib.readByte(data); // read the second byte
             uint64 r = bb; // convert to uint64
             r <<= 6; // multiply by * 2^6
             r += b >> 2; // right shift to remove mode bits
             value = r;
         } else if (mode == 2) {
             // [16384, 1073741823]
-            uint8 b2 = Bytes.readByte(data); // read the next 3 bytes
-            uint8 b3 = Bytes.readByte(data);
-            uint8 b4 = Bytes.readByte(data);
+            uint8 b2 = BytesLib.readByte(data); // read the next 3 bytes
+            uint8 b3 = BytesLib.readByte(data);
+            uint8 b4 = BytesLib.readByte(data);
 
             uint32 x1 = uint32(b) | (uint32(b2) << 8); // convert to little endian
             uint32 x2 = x1 | (uint32(b3) << 16);
@@ -63,7 +63,7 @@ library ScaleCodec {
             // [1073741824, 4503599627370496]
             uint8 l = (b >> 2) + 4; // remove mode bits
             require(l <= 8, "unexpected prefix decoding Compact<Uint>");
-            return decodeUint256(Bytes.read(data, l));
+            return decodeUint256(BytesLib.read(data, l));
         } else {
             revert("Code should be unreachable");
         }
@@ -123,7 +123,7 @@ library ScaleCodec {
         } else if (v < 2 ** 30) {
             return abi.encodePacked(reverse32(uint32(((v << 2) + 2))));
         } else {
-            bytes memory valueBytes = Bytes.removeEndingZero(
+            bytes memory valueBytes = BytesLib.removeEndingZero(
                 abi.encodePacked(reverse256(v))
             );
 

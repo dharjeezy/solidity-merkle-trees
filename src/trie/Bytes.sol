@@ -21,7 +21,7 @@ struct ByteSlice {
     uint256 offset;
 }
 
-library Bytes {
+library BytesLib {
     uint256 internal constant BYTES_HEADER_SIZE = 32;
 
     // Checks if two `bytes memory` variables are equal. This is done using hashing,

@@ -42,7 +42,7 @@ library SubstrateTrieDB {
     ) internal pure returns (NodeKind memory) {
         NodeKind memory node;
         ByteSlice memory input = ByteSlice(encoded, 0);
-        uint8 i = Bytes.readByte(input);
+        uint8 i = BytesLib.readByte(input);
 
         if (i == EMPTY_TRIE) {
             node.isEmpty = true;
@@ -91,25 +91,25 @@ library SubstrateTrieDB {
             (NibbleSliceOps.NIBBLE_PER_BYTE - 1)) /
             NibbleSliceOps.NIBBLE_PER_BYTE);
         nibbledBranch.key = NibbleSlice(
-            Bytes.read(input, nibbleLen),
+            BytesLib.read(input, nibbleLen),
             node.nibbleSize % NIBBLE_PER_BYTE
         );
 
-        bytes memory bitmapBytes = Bytes.read(input, BITMAP_LENGTH);
+        bytes memory bitmapBytes = BytesLib.read(input, BITMAP_LENGTH);
         uint16 bitmap = uint16(ScaleCodec.decodeUint256(bitmapBytes));
 
         NodeHandleOption memory valueHandle;
         if (node.isNibbledHashedValueBranch) {
             valueHandle.isSome = true;
             valueHandle.value.isHash = true;
-            valueHandle.value.hash = Bytes.toBytes32(
-                Bytes.read(input, HASH_lENGTH)
+            valueHandle.value.hash = BytesLib.toBytes32(
+                BytesLib.read(input, HASH_lENGTH)
             );
         } else if (node.isNibbledValueBranch) {
             uint256 len = ScaleCodec.decodeUintCompact(input);
             valueHandle.isSome = true;
             valueHandle.value.isInline = true;
-            valueHandle.value.inLine = Bytes.read(input, len);
+            valueHandle.value.inLine = BytesLib.read(input, len);
         }
         nibbledBranch.value = valueHandle;
 
@@ -121,12 +121,12 @@ library SubstrateTrieDB {
                 //                revert(string.concat("node index: ", Strings.toString(len)));
                 if (len == HASH_lENGTH) {
                     childHandle.value.isHash = true;
-                    childHandle.value.hash = Bytes.toBytes32(
-                        Bytes.read(input, HASH_lENGTH)
+                    childHandle.value.hash = BytesLib.toBytes32(
+                        BytesLib.read(input, HASH_lENGTH)
                     );
                 } else {
                     childHandle.value.isInline = true;
-                    childHandle.value.inLine = Bytes.read(input, len);
+                    childHandle.value.inLine = BytesLib.read(input, len);
                 }
             }
             nibbledBranch.children[i] = childHandle;
@@ -148,17 +148,17 @@ library SubstrateTrieDB {
         uint256 nibbleLen = (node.nibbleSize +
             (NibbleSliceOps.NIBBLE_PER_BYTE - 1)) /
             NibbleSliceOps.NIBBLE_PER_BYTE;
-        bytes memory nibbleBytes = Bytes.read(input, nibbleLen);
+        bytes memory nibbleBytes = BytesLib.read(input, nibbleLen);
         leaf.key = NibbleSlice(nibbleBytes, node.nibbleSize % NIBBLE_PER_BYTE);
 
         NodeHandle memory handle;
         if (node.isHashedLeaf) {
             handle.isHash = true;
-            handle.hash = Bytes.toBytes32(Bytes.read(input, HASH_lENGTH));
+            handle.hash = BytesLib.toBytes32(BytesLib.read(input, HASH_lENGTH));
         } else {
             uint256 len = ScaleCodec.decodeUintCompact(input);
             handle.isInline = true;
-            handle.inLine = Bytes.read(input, len);
+            handle.inLine = BytesLib.read(input, len);
         }
         leaf.value = handle;
 
@@ -180,7 +180,7 @@ library SubstrateTrieDB {
         result -= 1;
 
         while (result <= NIBBLE_SIZE_BOUND) {
-            uint256 n = uint256(Bytes.readByte(encoded));
+            uint256 n = uint256(BytesLib.readByte(encoded));
             if (n < 255) {
                 return result + n + 1;
             }
